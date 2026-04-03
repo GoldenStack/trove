@@ -210,9 +210,7 @@ public interface LootPredicate extends Predicate<@NotNull LootContext> {
         @Override
         public boolean test(@NotNull LootContext context) {
             Entity entity = context.get(this.entity.key());
-            Point origin = context.get(LootContext.ORIGIN);
-
-            return predicate == null || predicate.test(context.require(LootContext.WORLD), origin, entity);
+            return predicate == null || predicate.test(entity, context);
         }
 
         @Override
