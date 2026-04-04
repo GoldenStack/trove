@@ -23,12 +23,7 @@ public record ItemPredicate(@Nullable HolderSet<Material> items, @NotNull LootNu
     );
 
     public boolean test(@NotNull ItemStack itemStack, @NotNull LootContext context) {
-
         if (items != null && !items.contains(MinecraftServer.process().material(), itemStack.material())) return false;
-
-        return count.check(context, itemStack.amount()) && false;
-        // TODO: Waiting for #2732
-        // return count.check(context, itemStack.amount()) && predicate.test(itemStack);
+        return count.check(context, itemStack.amount()) && predicate.test(itemStack, MinecraftServer.process());
     }
-
 }
