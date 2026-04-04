@@ -21,7 +21,7 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-// TODO: nbt, slots, stepping_on, fall_distance in movement, type_specific
+// TODO: nbt, slots, stepping_on, fall_distance in movement
 
 @SuppressWarnings("UnstableApiUsage")
 public record EntityPredicate(
@@ -181,7 +181,7 @@ public record EntityPredicate(
         "location", LocationPredicate.CODEC.optional(), EntityPredicate::location,
         "passanger", codec.optional(), EntityPredicate::passanger,
         "movement_affected_by", LocationPredicate.CODEC.optional(), EntityPredicate::movementAffectedBy,
-        "team", Codec.STRING, EntityPredicate::team,
+        "team", Codec.STRING.optional(), EntityPredicate::team,
         "targeted_entity", codec.optional(), EntityPredicate::targetedEntity,
         "vehicle", codec.optional(), EntityPredicate::vehicle,
         "movement", MovementPredicate.CODEC.optional(), EntityPredicate::movement,
