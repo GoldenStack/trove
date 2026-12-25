@@ -17,9 +17,10 @@ repositories {
 dependencies {
     api("org.jetbrains:annotations:24.0.1")
 
-    val minestom = "net.minestom:minestom:2025.12.20-1.21.11"
+    val minestom = "net.minestom:minestom:2026.12.17a-26.4.1"
 
     compileOnly(minestom)
+    compileOnly("net.kyori:adventure-api:4.26.1")
     compileOnly("it.unimi.dsi:fastutil:8.5.18")
 
     testImplementation(minestom)

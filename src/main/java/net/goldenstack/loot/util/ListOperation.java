@@ -14,12 +14,12 @@ import java.util.stream.Stream;
 @SuppressWarnings("UnstableApiUsage")
 public sealed interface ListOperation {
 
-    @NotNull StructCodec<ListOperation> CODEC = Codec.RegistryTaggedUnion(registries -> {
+    @NotNull StructCodec<ListOperation> CODEC = Codec.RegistryTaggedUnion("type", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends ListOperation>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, ListOperation::codec, "type");
+    }, ListOperation::codec);
 
     static @NotNull DynamicRegistry<StructCodec<? extends ListOperation>> createDefaultRegistry() {
         final DynamicRegistry<StructCodec<? extends ListOperation>> registry = DynamicRegistry.create(Key.key("list_operations"));

@@ -9,11 +9,10 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.BinaryTag;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
-import net.kyori.adventure.nbt.TagStringIO;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.util.RGBLike;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.ServerFlag;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.adventure.MinestomAdventure;
 import net.minestom.server.codec.Codec;
 import net.minestom.server.codec.Result;
@@ -40,8 +39,8 @@ import net.minestom.server.potion.PotionType;
 import net.minestom.server.registry.DynamicRegistry;
 import net.minestom.server.registry.Registries;
 import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.registry.RegistryTag;
-import net.minestom.server.utils.Either;
+import net.minestom.server.registry.Holder;
+import net.minestom.server.registry.HolderSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,12 +56,12 @@ public interface LootFunction {
     @NotNull Codec<LootFunction> CODEC = makeCodec().orElse(makeCodec().list().transform(Sequence::new, seq -> ((Sequence) seq).functions()));
 
     private static StructCodec<LootFunction> makeCodec() {
-        return Codec.RegistryTaggedUnion(registries -> {
+        return Codec.RegistryTaggedUnion("function", registries -> {
             class Holder {
                 static final @NotNull DynamicRegistry<StructCodec<? extends LootFunction>> CODEC = createDefaultRegistry();
             }
             return Holder.CODEC;
-        }, LootFunction::codec, "function");
+        }, LootFunction::codec);
     }
 
     static @NotNull DynamicRegistry<StructCodec<? extends LootFunction>> createDefaultRegistry() {
@@ -401,8 +400,8 @@ public interface LootFunction {
             Object key = context.get(source.key());
 
             Component customName;
-            if (key instanceof Entity entity && entity.getCustomName() != null) {
-                customName = entity.getCustomName();
+            if (key instanceof Entity entity && entity.get(DataComponents.CUSTOM_NAME) != null) {
+                customName = entity.get(DataComponents.CUSTOM_NAME);
             } else if (key instanceof Block block && block.hasTag(VanillaInterface.CUSTOM_NAME)) {
                 customName = block.getTag(VanillaInterface.CUSTOM_NAME);
             } else {
@@ -489,10 +488,10 @@ public interface LootFunction {
         }
     }
 
-    record EnchantRandomly(@NotNull List<LootPredicate> predicates, @Nullable RegistryTag<Enchantment> options, boolean onlyCompatible) implements LootFunction {
+    record EnchantRandomly(@NotNull List<LootPredicate> predicates, @Nullable HolderSet<Enchantment> options, boolean onlyCompatible) implements LootFunction {
         public static final @NotNull StructCodec<EnchantRandomly> CODEC = StructCodec.struct(
                 "conditions", LootPredicate.CODEC.list().optional(List.of()), EnchantRandomly::predicates,
-                "options", RegistryTag.codec(Registries::enchantment).optional(), EnchantRandomly::options,
+                "options", HolderSet.codec(Registries::enchantment).optional(), EnchantRandomly::options,
                 "only_compatible", Codec.BOOLEAN.optional(true), EnchantRandomly::onlyCompatible,
                 EnchantRandomly::new
         );
@@ -502,10 +501,20 @@ public interface LootFunction {
             var reg = MinecraftServer.getEnchantmentRegistry();
 
             List<RegistryKey<Enchantment>> values = new ArrayList<>();
-            (options == null ? reg.keys() : options).forEach(values::add);
+            if (options == null) {
+                values.addAll(reg.keys());
+            } else {
+                var resolved = options.resolve(reg);
+                if (resolved != null) {
+                    for (final var holder : resolved) {
+                        final var key = holder.asKey();
+                        if (key != null) values.add(key);
+                    }
+                }
+            }
 
             if (onlyCompatible && !input.material().equals(Material.BOOK)) {
-                values.removeIf(ench -> !reg.get(ench).supportedItems().contains(input.material()));
+                values.removeIf(ench -> !reg.get(ench).supportedItems().contains(MinecraftServer.process().material(), input.material()));
             }
 
             if (values.isEmpty()) return input;
@@ -525,11 +534,11 @@ public interface LootFunction {
         }
     }
 
-    record EnchantWithLevels(@NotNull List<LootPredicate> predicates, @NotNull LootNumber levels, @Nullable RegistryTag<Enchantment> options) implements LootFunction {
+    record EnchantWithLevels(@NotNull List<LootPredicate> predicates, @NotNull LootNumber levels, @Nullable HolderSet<Enchantment> options) implements LootFunction {
         public static final @NotNull StructCodec<EnchantWithLevels> CODEC = StructCodec.struct(
                 "conditions", LootPredicate.CODEC.list().optional(List.of()), EnchantWithLevels::predicates,
                 "levels", LootNumber.CODEC, EnchantWithLevels::levels,
-                "options", RegistryTag.codec(Registries::enchantment).optional(), EnchantWithLevels::options,
+                "options", HolderSet.codec(Registries::enchantment).optional(), EnchantWithLevels::options,
                 EnchantWithLevels::new
         );
 
@@ -958,7 +967,7 @@ public interface LootFunction {
                 "conditions", LootPredicate.CODEC.list().optional(List.of()), SetCustomData::predicates,
                 "tag", Codec.STRING.transform(s -> {
                     try {
-                        return TagStringIO.get().asCompound(s);
+                        return MinestomAdventure.tagStringIO().asCompound(s);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -1127,26 +1136,27 @@ public interface LootFunction {
         }
     }
 
-    record SetInstrument(@NotNull List<LootPredicate> predicates, @NotNull RegistryTag<Instrument> options) implements LootFunction {
+    record SetInstrument(@NotNull List<LootPredicate> predicates, @NotNull HolderSet<Instrument> options) implements LootFunction {
         public static final @NotNull StructCodec<SetInstrument> CODEC = StructCodec.struct(
                 "conditions", LootPredicate.CODEC.list().optional(List.of()), SetInstrument::predicates,
-                "options", RegistryTag.codec(Registries::instrument), SetInstrument::options,
+                "options", HolderSet.codec(Registries::instrument), SetInstrument::options,
                 SetInstrument::new
         );
 
         @Override
         public @NotNull ItemStack apply(@NotNull ItemStack input, @NotNull LootContext context) {
             if (!LootPredicate.all(predicates, context)) return input;
-            if (options.size() == 0) return input;
 
-            int count = context.require(LootContext.RANDOM).nextInt(options.size());
+            var instrumentRegistry = MinecraftServer.process().instrument();
+            var resolved = options.resolve(instrumentRegistry);
+            if (resolved == null) return input;
 
-            var it = options.iterator();
-            for (int i = 0; i < count; i++) {
-                it.next();
-            }
+            List<Holder<Instrument>> holders = new ArrayList<>();
+            resolved.forEach(holders::add);
+            if (holders.isEmpty()) return input;
 
-            return input.with(DataComponents.INSTRUMENT, new InstrumentComponent(Either.right(it.next())));
+            int count = context.require(LootContext.RANDOM).nextInt(holders.size());
+            return input.with(DataComponents.INSTRUMENT, holders.get(count));
         }
 
         @Override
@@ -1352,8 +1362,8 @@ public interface LootFunction {
             AddedEffect effect = effects.get(context.require(LootContext.RANDOM).nextInt(effects.size()));
 
             long duration = effect.duration().getInt(context);
-            if (!effect.effect().registry().isInstantaneous()) {
-                duration *= ServerFlag.SERVER_TICKS_PER_SECOND;
+            if (!effect.effect().instantaneous()) {
+                duration *= ServerProperties.SERVER_TICKS_PER_SECOND.get();
             }
 
             SuspiciousStewEffects.Effect added = new SuspiciousStewEffects.Effect(effect.effect(), (int) duration);

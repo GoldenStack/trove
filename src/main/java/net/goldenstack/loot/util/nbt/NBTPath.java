@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import net.kyori.adventure.nbt.BinaryTag;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
-import net.kyori.adventure.nbt.TagStringIO;
 import net.minestom.server.adventure.MinestomAdventure;
 import net.minestom.server.codec.Codec;
 import org.jetbrains.annotations.NotNull;
@@ -122,7 +121,7 @@ public record NBTPath(@NotNull List<Selector> selectors) {
             @Override
             public String toString() {
                 try {
-                    return TagStringIO.get().asString(filter);
+                    return MinestomAdventure.tagStringIO().asString(filter);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -214,7 +213,7 @@ public record NBTPath(@NotNull List<Selector> selectors) {
             @Override
             public String toString() {
                 try {
-                    return "[" + TagStringIO.get().asString(filter) + "]";
+                    return "[" + MinestomAdventure.tagStringIO().asString(filter) + "]";
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
