@@ -16,8 +16,7 @@ import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.metadata.animal.SheepMeta;
-import net.minestom.server.entity.metadata.other.SlimeMeta;
-import net.minestom.server.instance.block.predicate.DataComponentPredicates;
+import net.minestom.server.entity.metadata.cube.SlimeMeta;
 import net.minestom.server.registry.DynamicRegistry;
 import net.minestom.server.registry.Registry;
 import net.minestom.server.statistic.PlayerStatistic;
@@ -70,7 +69,7 @@ public sealed interface TypeSpecificPredicate permits
 
     public record LightningPredicate(@Nullable Range.Int blocksSetOnFire, @Nullable EntityPredicate entityStruck) implements TypeSpecificPredicate {
         public static final @NotNull StructCodec<LightningPredicate> CODEC = StructCodec.struct(
-            "blocks_set_on_fire", DataComponentPredicates.INT_RANGE_CODEC.optional(), LightningPredicate::blocksSetOnFire,
+            "blocks_set_on_fire", Range.Int.CODEC.optional(), LightningPredicate::blocksSetOnFire,
             "entity_struck", EntityPredicate.CODEC.optional(), LightningPredicate::entityStruck,
             LightningPredicate::new
         );
@@ -100,7 +99,7 @@ public sealed interface TypeSpecificPredicate permits
             "looking_at", EntityPredicate.CODEC.optional(), PlayerPredicate::lookingAt,
             "advancements", Codec.KEY.mapValue(Codec.Either(Codec.BOOLEAN, Codec.KEY.mapValue(Codec.BOOLEAN))).optional(Map.of()), PlayerPredicate::advancements,
             "gamemode", Codec.Enum(GameMode.class).set().optional(), PlayerPredicate::gamemode,
-            "level", DataComponentPredicates.INT_RANGE_CODEC.optional(), PlayerPredicate::level,
+            "level", Range.Int.CODEC.optional(), PlayerPredicate::level,
             "recipes", Codec.KEY.mapValue(Codec.BOOLEAN).optional(Map.of()), PlayerPredicate::recipes,
             "stats", Statistic.CODEC.list().optional(List.of()), PlayerPredicate::stats,
             "input", InputPredicate.CODEC.optional(), PlayerPredicate::input,
@@ -132,7 +131,7 @@ public sealed interface TypeSpecificPredicate permits
             public static final @NotNull StructCodec<Statistic> CODEC = StructCodec.struct(
                 "type", Codec.Enum(StatisticCategory.class), Statistic::type,
                 "stat", Codec.KEY, Statistic::stat,
-                "value", DataComponentPredicates.INT_RANGE_CODEC, Statistic::value,
+                "value", Range.Int.CODEC, Statistic::value,
                 Statistic::new
             );
 
@@ -198,8 +197,8 @@ public sealed interface TypeSpecificPredicate permits
 
         public record FoodPredicate(@Nullable Range.Int level, @Nullable Range.Double saturation) {
             public static final @NotNull StructCodec<FoodPredicate> CODEC = StructCodec.struct(
-                "level", DataComponentPredicates.INT_RANGE_CODEC.optional(), FoodPredicate::level,
-                "saturation", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), FoodPredicate::saturation,
+                "level", Range.Int.CODEC.optional(), FoodPredicate::level,
+                "saturation", Range.Double.CODEC.optional(), FoodPredicate::saturation,
                 FoodPredicate::new
             );
 
@@ -249,7 +248,7 @@ public sealed interface TypeSpecificPredicate permits
 
     public record SlimePredicate(@Nullable Range.Int size) implements TypeSpecificPredicate {
         public static final @NotNull StructCodec<SlimePredicate> CODEC = StructCodec.struct(
-            "size", DataComponentPredicates.INT_RANGE_CODEC.optional(), SlimePredicate::size,
+            "size", Range.Int.CODEC.optional(), SlimePredicate::size,
             SlimePredicate::new
         );
         @Override public boolean test(@NotNull Entity entity) {

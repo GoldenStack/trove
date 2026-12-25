@@ -4,6 +4,7 @@ import net.goldenstack.loot.LootContext;
 import net.minestom.server.codec.Codec;
 import net.minestom.server.codec.StructCodec;
 import net.minestom.server.coordinate.Point;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.EntityCreature;
 import net.minestom.server.entity.EntityType;
@@ -13,7 +14,7 @@ import net.minestom.server.instance.block.predicate.DataComponentPredicates;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.registry.Registries;
 import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.registry.RegistryTag;
+import net.minestom.server.registry.HolderSet;
 import net.minestom.server.utils.Range;
 
 import java.util.Map;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
 public record EntityPredicate(
-    @Nullable RegistryTag<EntityType> type,
+    @Nullable HolderSet<EntityType> type,
     @NotNull DataComponentPredicates predicate,
     @Nullable DistancePredicate distance,
     @NotNull Map<RegistryKey<PotionEffect>, EffectCondition> effects,
@@ -49,11 +50,11 @@ public record EntityPredicate(
         @Nullable Range.Double z
     ) {
         public static final @NotNull StructCodec<DistancePredicate> CODEC = StructCodec.struct(
-                "absolute", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), DistancePredicate::absolute,
-                "horizontal", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), DistancePredicate::horizontal,
-                "x", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), DistancePredicate::x,
-                "y", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), DistancePredicate::y,
-                "z", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), DistancePredicate::z,
+                "absolute", Range.Double.CODEC.optional(), DistancePredicate::absolute,
+                "horizontal", Range.Double.CODEC.optional(), DistancePredicate::horizontal,
+                "x", Range.Double.CODEC.optional(), DistancePredicate::x,
+                "y", Range.Double.CODEC.optional(), DistancePredicate::y,
+                "z", Range.Double.CODEC.optional(), DistancePredicate::z,
                 DistancePredicate::new
         );
 
@@ -75,8 +76,8 @@ public record EntityPredicate(
         @Nullable Boolean visible
     ) {
         public static final @NotNull StructCodec<EffectCondition> CODEC = StructCodec.struct(
-            "amplifier", DataComponentPredicates.INT_RANGE_CODEC.optional(), EffectCondition::amplifier,
-            "duration", DataComponentPredicates.INT_RANGE_CODEC.optional(), EffectCondition::duration,
+            "amplifier", Range.Int.CODEC.optional(), EffectCondition::amplifier,
+            "duration", Range.Int.CODEC.optional(), EffectCondition::duration,
             "ambient", StructCodec.BOOLEAN.optional(), EffectCondition::ambient,
             "visible", StructCodec.BOOLEAN.optional(), EffectCondition::visible,
             EffectCondition::new
@@ -148,13 +149,13 @@ public record EntityPredicate(
         @Nullable Range.Double fallDistance
     ) {
         public static final @NotNull StructCodec<MovementPredicate> CODEC = StructCodec.struct(
-            "x", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::x,
-            "y", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::y,
-            "z", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::z,
-            "speed", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::speed,
-            "horizontal_speed", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::horizontalSpeed,
-            "vertical_speed", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::verticalSpeed,
-            "fall_distance", DataComponentPredicates.DOUBLE_RANGE_CODEC.optional(), MovementPredicate::fallDistance,
+            "x", Range.Double.CODEC.optional(), MovementPredicate::x,
+            "y", Range.Double.CODEC.optional(), MovementPredicate::y,
+            "z", Range.Double.CODEC.optional(), MovementPredicate::z,
+            "speed", Range.Double.CODEC.optional(), MovementPredicate::speed,
+            "horizontal_speed", Range.Double.CODEC.optional(), MovementPredicate::horizontalSpeed,
+            "vertical_speed", Range.Double.CODEC.optional(), MovementPredicate::verticalSpeed,
+            "fall_distance", Range.Double.CODEC.optional(), MovementPredicate::fallDistance,
             MovementPredicate::new
         );
 
@@ -172,7 +173,7 @@ public record EntityPredicate(
 
     // Implementation
     public static final @NotNull Codec<EntityPredicate> CODEC = Codec.Recursive(codec -> StructCodec.struct(
-        "type", RegistryTag.codec(Registries::entityType).optional(), EntityPredicate::type,
+        "type", HolderSet.codec(Registries::entityType).optional(), EntityPredicate::type,
         StructCodec.INLINE, DataComponentPredicates.CODEC, EntityPredicate::predicate,
         "distance", DistancePredicate.CODEC.optional(), EntityPredicate::distance,
         "effects", RegistryKey.codec(Registries::potionEffect).mapValue(EffectCondition.CODEC).optional(Map.of()), EntityPredicate::effects,
@@ -194,8 +195,8 @@ public record EntityPredicate(
         final var origin = context.get(LootContext.ORIGIN);
         final var instance = context.require(LootContext.WORLD);
 
-        if (type != null && !type.contains(entity.getEntityType())) return false;
-        if (!predicate.test(entity)) return false;
+        if (type != null && !type.contains(MinecraftServer.process().entityType(), entity.getEntityType())) return false;
+        if (!predicate.test(entity, MinecraftServer.process())) return false;
         if (distance != null && (origin == null || entity == null || !distance.test(entity.getPosition().sub(origin)))) return false;
 
         for (final var entry : effects.entrySet()) {
