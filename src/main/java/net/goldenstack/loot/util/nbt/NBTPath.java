@@ -1,7 +1,10 @@
 package net.goldenstack.loot.util.nbt;
 
 import it.unimi.dsi.fastutil.ints.IntSet;
-import net.kyori.adventure.nbt.*;
+import net.kyori.adventure.nbt.BinaryTag;
+import net.kyori.adventure.nbt.CompoundBinaryTag;
+import net.kyori.adventure.nbt.ListBinaryTag;
+import net.minestom.server.adventure.MinestomAdventure;
 import net.minestom.server.codec.Codec;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -118,7 +121,7 @@ public record NBTPath(@NotNull List<Selector> selectors) {
             @Override
             public String toString() {
                 try {
-                    return TagStringIO.get().asString(filter);
+                    return MinestomAdventure.tagStringIO().asString(filter);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -210,7 +213,7 @@ public record NBTPath(@NotNull List<Selector> selectors) {
             @Override
             public String toString() {
                 try {
-                    return "[" + TagStringIO.get().asString(filter) + "]";
+                    return "[" + MinestomAdventure.tagStringIO().asString(filter) + "]";
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -469,7 +472,12 @@ class Parser {
 
         String dump = builder.toString();
 
-        Map.Entry<BinaryTag, String> entry = TagStringIOExt.readTagEmbedded(dump);
+        Map.Entry<BinaryTag, String> entry;
+
+        StringBuilder remainder = new StringBuilder();
+        BinaryTag tag = MinestomAdventure.tagStringIO().asTag(dump, remainder);
+
+        entry = Map.entry(tag, remainder.toString());
 
         reader.skip(-count + entry.getValue().length());
         return entry.getKey();
