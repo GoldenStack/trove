@@ -22,12 +22,12 @@ import java.util.Map;
 @SuppressWarnings("UnstableApiUsage")
 public interface LootNBT {
 
-    @NotNull Codec<LootNBT> CODEC = Codec.RegistryTaggedUnion(registries -> {
+    @NotNull Codec<LootNBT> CODEC = Codec.RegistryTaggedUnion("type", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends LootNBT>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, LootNBT::codec, "type").orElse(Codec.STRING.transform(
+    }, LootNBT::codec).orElse(Codec.STRING.transform(
             str -> new Context(Context.Target.fromString(str)),
             nbt -> ((Context) nbt).target.toString()
     ));

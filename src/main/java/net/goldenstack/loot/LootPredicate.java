@@ -8,6 +8,7 @@ import net.goldenstack.loot.util.predicate.EntityPredicate;
 import net.goldenstack.loot.util.predicate.ItemPredicate;
 import net.goldenstack.loot.util.predicate.LocationPredicate;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.codec.Codec;
 import net.minestom.server.codec.StructCodec;
 import net.minestom.server.coordinate.Point;
@@ -36,12 +37,12 @@ import java.util.function.Predicate;
 @SuppressWarnings("UnstableApiUsage")
 public interface LootPredicate extends Predicate<@NotNull LootContext> {
 
-    @NotNull StructCodec<LootPredicate> CODEC = Codec.RegistryTaggedUnion(registries -> {
+    @NotNull StructCodec<LootPredicate> CODEC = Codec.RegistryTaggedUnion("condition", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends LootPredicate>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, LootPredicate::codec, "condition");
+    }, LootPredicate::codec);
 
     static @NotNull DynamicRegistry<StructCodec<? extends LootPredicate>> createDefaultRegistry() {
         final DynamicRegistry<StructCodec<? extends LootPredicate>> registry = DynamicRegistry.create(Key.key("loot_predicates"));
@@ -148,7 +149,7 @@ public interface LootPredicate extends Predicate<@NotNull LootContext> {
         public boolean test(@NotNull LootContext context) {
             Block block = context.get(LootContext.BLOCK_STATE);
 
-            return block != null && this.block.equals(block.key()) && (properties == null || properties.test(block));
+            return block != null && this.block.equals(block.key()) && (properties == null || properties.test(block, MinecraftServer.process()));
         }
 
         @Override
@@ -209,9 +210,7 @@ public interface LootPredicate extends Predicate<@NotNull LootContext> {
         @Override
         public boolean test(@NotNull LootContext context) {
             Entity entity = context.get(this.entity.key());
-            Point origin = context.get(LootContext.ORIGIN);
-
-            return predicate == null || predicate.test(context.require(LootContext.WORLD), origin, entity);
+            return predicate == null || predicate.test(entity, context);
         }
 
         @Override

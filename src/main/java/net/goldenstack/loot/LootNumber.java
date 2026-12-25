@@ -21,12 +21,12 @@ import java.util.Random;
 @SuppressWarnings("UnstableApiUsage")
 public interface LootNumber {
     
-    @NotNull Codec<LootNumber> CODEC = Codec.DOUBLE.<LootNumber>transform(Constant::new, a -> ((Constant) a).value()).orElse(Codec.RegistryTaggedUnion(registries -> {
+    @NotNull Codec<LootNumber> CODEC = Codec.DOUBLE.<LootNumber>transform(Constant::new, a -> ((Constant) a).value()).orElse(Codec.RegistryTaggedUnion("type", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends LootNumber>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, LootNumber::codec, "type"));
+    }, LootNumber::codec));
 
     static @NotNull DynamicRegistry<StructCodec<? extends LootNumber>> createDefaultRegistry() {
         final DynamicRegistry<StructCodec<? extends LootNumber>> registry = DynamicRegistry.create(Key.key("loot_numbers"));

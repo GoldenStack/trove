@@ -10,8 +10,7 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.registry.DynamicRegistry;
 import net.minestom.server.registry.Registries;
-import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.registry.RegistryTag;
+import net.minestom.server.registry.HolderSet;
 import net.minestom.server.utils.Either;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
@@ -25,12 +24,12 @@ import java.util.List;
 @SuppressWarnings("UnstableApiUsage")
 public interface LootEntry {
     
-    @NotNull StructCodec<LootEntry> CODEC = Codec.RegistryTaggedUnion(registries -> {
+    @NotNull StructCodec<LootEntry> CODEC = Codec.RegistryTaggedUnion("type", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends LootEntry>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, LootEntry::codec, "type");
+    }, LootEntry::codec);
 
     static @NotNull DynamicRegistry<StructCodec<? extends LootEntry>> createDefaultRegistry() {
         final DynamicRegistry<StructCodec<? extends LootEntry>> registry = DynamicRegistry.create(Key.key("loot_entries"));
@@ -308,13 +307,13 @@ public interface LootEntry {
     }
 
     record Tag(@NotNull List<LootPredicate> predicates, @NotNull List<LootFunction> functions,
-               long weight, long quality, @NotNull RegistryTag<Material> name, boolean expand) implements Choice.Single {
+               long weight, long quality, @NotNull HolderSet<Material> name, boolean expand) implements Choice.Single {
         public static final @NotNull StructCodec<Tag> CODEC = StructCodec.struct(
                 "conditions", LootPredicate.CODEC.list().optional(List.of()), Tag::predicates,
                 "functions", LootFunction.CODEC.list().optional(List.of()), Tag::functions,
                 "weight", Codec.LONG.optional(1L), Tag::weight,
                 "quality", Codec.LONG.optional(0L), Tag::quality,
-                "name", RegistryTag.codec(Registries::material), Tag::name,
+                "name", HolderSet.codec(Registries::material), Tag::name,
                 "expand", Codec.BOOLEAN, Tag::expand,
                 Tag::new
         );
@@ -329,8 +328,8 @@ public interface LootEntry {
 
             List<Choice> choices = new ArrayList<>();
 
-            for (RegistryKey<Material> key : name) {
-                Material material = MinecraftServer.process().material().get(key);
+            for (var holder : name.resolve(MinecraftServer.process().material())) {
+                Material material = holder.resolve(MinecraftServer.process().material());
                 if (material == null) continue;
 
                 choices.add(new Choice() {
@@ -354,8 +353,8 @@ public interface LootEntry {
         public @NotNull List<ItemStack> generate(@NotNull LootContext context) {
             List<ItemStack> items = new ArrayList<>();
 
-            for (RegistryKey<Material> key : name) {
-                Material material = MinecraftServer.process().material().get(key);
+            for (var holder : name.resolve(MinecraftServer.process().material())) {
+                Material material = holder.resolve(MinecraftServer.process().material());
                 if (material == null) continue;
 
                 items.add(LootFunction.apply(functions, ItemStack.of(material), context));

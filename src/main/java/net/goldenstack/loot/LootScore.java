@@ -16,12 +16,12 @@ import java.util.function.Function;
 @SuppressWarnings("UnstableApiUsage")
 public interface LootScore extends Function<@NotNull LootContext, Function<@NotNull String, @Nullable Integer>> {
 
-    @NotNull Codec<LootScore> CODEC = RelevantEntity.CODEC.<LootScore>transform(Context::new, c -> ((Context) c).name()).orElse(Codec.RegistryTaggedUnion(registries -> {
+    @NotNull Codec<LootScore> CODEC = RelevantEntity.CODEC.<LootScore>transform(Context::new, c -> ((Context) c).name()).orElse(Codec.RegistryTaggedUnion("type", registries -> {
         class Holder {
             static final @NotNull DynamicRegistry<StructCodec<? extends LootScore>> CODEC = createDefaultRegistry();
         }
         return Holder.CODEC;
-    }, LootScore::codec, "type"));
+    }, LootScore::codec));
 
     static @NotNull DynamicRegistry<StructCodec<? extends LootScore>> createDefaultRegistry() {
         final DynamicRegistry<StructCodec<? extends LootScore>> registry = DynamicRegistry.create(Key.key("loot_scores"));
